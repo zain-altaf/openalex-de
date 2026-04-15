@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.git/
+part_0000.gz
+openalex_postgres_data/

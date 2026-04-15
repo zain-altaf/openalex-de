@@ -1,0 +1,20 @@
+[project]
+name = "openalex-de"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "click>=8.3.2",
+    "pandas>=3.0.2",
+    "polars>=1.39.3",
+    "psycopg2-binary>=2.9.11",
+    "pyarrow>=23.0.1",
+    "sqlalchemy>=2.0.49",
+    "tqdm>=4.67.3",
+]
+
+[dependency-groups]
+dev = [
+    "pgcli>=4.3.0",
+]

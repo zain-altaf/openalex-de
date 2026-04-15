@@ -1,0 +1,17 @@
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+
+archieve/
+
+openalex_postgres_data/
+
+*.csv
+*.gz
+
+analyzing-csv*
+build.sh
+cli-commands
+donottouch.py
+GEMINI.md
+Untitled.ipynb
