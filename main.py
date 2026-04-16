@@ -4,6 +4,8 @@ import click
 import pandas as pd
 from tqdm import tqdm
 from sqlalchemy import create_engine, Text, Date, Boolean, BigInteger, Integer, Float, inspect
+from google.cloud import bigquery
+import json
 
 # --- Constants & Configuration ---
 FILE_PATH = "2026-03-30-part-0000-short.csv"
@@ -192,6 +194,18 @@ def extract_percentile_bounds(percentile_str):
         "max_cited_by_percentile_year": float(p.get('max')) if p.get('max') is not None else None
     }
 
+def prepare_for_bigquery(df: pd.DataFrame) -> pd.DataFrame:
+    """Standardizes types for BigQuery compatibility."""
+    for col in df.columns:
+        # 1. Serialize Complex Types (JSON/Lists)
+        if df[col].apply(lambda x: isinstance(x, (dict, list))).any():
+            df[col] = df[col].apply(lambda x: json.dumps(x) if pd.notnull(x) else None)
+
+        # 2. Standardize Object Dtypes
+        if df[col].dtype == "object":
+            df[col] = df[col].astype("string")
+    return df
+
 # --- Core Logic ---
 
 def preprocess_data(df):
@@ -331,6 +345,19 @@ def upload_table(engine, table_name, pl_df, sql_dtypes, reset_db):
     except Exception as e:
         print(f"Critical error during {table_name} upload: {e}")
 
+def upload_to_bigquery(bq_client: bigquery.Client, df: pd.DataFrame, table_id: str, write_disposition: str = "WRITE_TRUNCATE"):
+    """
+    Uploads a Pandas DataFrame to BigQuery.
+    """
+    job_config = bigquery.LoadJobConfig(write_disposition=write_disposition)
+    try:
+        job = bq_client.load_table_from_dataframe(df, table_id, job_config=job_config)
+        job.result() # Wait for the job to complete
+        print(f"Successfully uploaded {len(df)} rows to BigQuery table: {table_id}")
+    except Exception as e:
+        print(f"Error uploading to BigQuery table {table_id}: {e}")
+        raise
+
 # --- Main CLI ---
 
 @click.command()
@@ -341,7 +368,10 @@ def upload_table(engine, table_name, pl_df, sql_dtypes, reset_db):
 @click.option("--pg-db", default="openalex", help="PostgreSQL database name.")
 @click.option("--reset-db", is_flag=True, help="Wipe existing tables and re-create them.")
 @click.option("--num-rows", default=10000, help="Number of rows to process.")
-def main(pg_host, pg_port, pg_user, pg_pass, pg_db, reset_db, num_rows):
+@click.option("--sync-to-bigquery", is_flag=True, help="Sync data from Postgres to BigQuery.")
+@click.option("--bq-project", default=None, help="Google Cloud Project ID for BigQuery.")
+@click.option("--bq-dataset", default=None, help="BigQuery Dataset ID.")
+def main(pg_host, pg_port, pg_user, pg_pass, pg_db, reset_db, num_rows, sync_to_bigquery, bq_project, bq_dataset):
     """OpenAlex Data Engineering Pipeline."""
     
     # Create DB Engine
@@ -405,6 +435,39 @@ def main(pg_host, pg_port, pg_user, pg_pass, pg_db, reset_db, num_rows):
     for name, config in schemas.items():
         upload_table(engine, name, config["df"], config["sql_dtypes"], reset_db)
 
+    # --- BigQuery Sync ---
+    if sync_to_bigquery:
+        if not bq_project or not bq_dataset:
+            print("Error: --bq-project and --bq-dataset are required when --sync-to-bigquery is used.")
+            return
+
+        print(f"\n--- Syncing data from Postgres to BigQuery ({bq_project}.{bq_dataset}) ---")
+        bq_client = bigquery.Client(project=bq_project)
+
+        pg_db_url = f"postgresql://{pg_user}:{pg_pass}@{pg_host}:{pg_port}/{pg_db}"
+        pg_engine = create_engine(pg_db_url)
+
+        for table_name in schemas.keys():
+            print(f"Fetching data from PostgreSQL table: {table_name}")
+            try:
+                # Read from PostgreSQL into a Pandas DataFrame
+                pg_df = pd.read_sql_table(table_name, pg_engine)
+                
+                # Ensure 'is_retracted' is a nullable boolean
+                if 'is_retracted' in pg_df.columns and pg_df['is_retracted'].dtype == 'object':
+                    pg_df['is_retracted'] = pg_df['is_retracted'].astype(pd.BooleanDtype())
+
+                print(f"Preparing {table_name} for BigQuery...")
+                prepared_df = prepare_for_bigquery(pg_df)
+
+                bq_table_id = f"{bq_project}.{bq_dataset}.{table_name}"
+                print(f"Uploading {table_name} to BigQuery table: {bq_table_id}")
+                
+                upload_to_bigquery(bq_client, prepared_df, bq_table_id, write_disposition="WRITE_TRUNCATE")
+
+            except Exception as e:
+                print(f"Failed to sync table {table_name} to BigQuery: {e}")
+                
     print("\nPipeline execution complete.")
 
 if __name__ == "__main__":
