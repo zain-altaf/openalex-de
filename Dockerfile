@@ -16,6 +16,8 @@ RUN uv sync --locked --no-dev
 
 # Copy application code
 COPY main.py main.py
+COPY constants.py constants.py
+COPY utils.py utils.py
 
 COPY 2026-03-30-part-0000-short.csv /app/
 
