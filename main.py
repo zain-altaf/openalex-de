@@ -96,6 +96,10 @@ def main(pg_host, pg_port, pg_user, pg_pass, pg_db, reset_db, num_rows, sync_to_
                 if 'is_retracted' in pg_df.columns and pg_df['is_retracted'].dtype == 'object':
                     pg_df['is_retracted'] = pg_df['is_retracted'].astype(pd.BooleanDtype())
 
+                # Ensure 'mag' is a nullable integer
+                if 'mag' in pg_df.columns and pg_df['mag'].dtype == 'float64':
+                    pg_df['mag'] = pg_df['mag'].astype(pd.Int64Dtype())
+
                 print(f"Preparing {table_name} for BigQuery...")
                 prepared_df = prepare_for_bigquery(pg_df)
 
