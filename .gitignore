@@ -4,7 +4,18 @@ __pycache__/
 
 archieve/
 
+# this is the docker mapped directory for postgres data, which is not useful to commit
 openalex_postgres_data/
+
+# dbt logs only useful locally
+logs/
+
+# don't need to commit the data
+openalex.duckdb
+
+# this is useful for recreating my duckdb snapshot but not for general use
+run_duckdb_snapshot.py 
+
 
 *.csv
 *.gz
