@@ -1,0 +1,6 @@
+files:
+  input_csv: "2026-03-30-part-0000-short.csv"
+  sample_rows: 100
+gcs:
+  bucket_name: "openalex-de-zain"
+  destination_blob_name: "oa-2026-03-30-part-0000.parquet"
