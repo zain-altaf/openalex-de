@@ -30,3 +30,5 @@ Untitled.ipynb
 openalex-de-*-*.json
 
 .env
+
+.vscode/

@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: openalex
+    database: openalex-de-493622
+    schema: openalex_de
+    tables:
+      - name: openalex_gcs
