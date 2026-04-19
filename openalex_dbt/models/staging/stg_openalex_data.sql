@@ -8,8 +8,8 @@ select
     cast(display_name as string) as display_name,
     cast(publication_date as date) as publication_date,
     cast(publication_year as int64) as publication_year,
-    cast(language as string) as language,
-    cast(type as string) as article_type,  -- Renamed from 'type' to avoid SQL conflicts
+    cast(`language` as string) as language,
+    cast(`type` as string) as article_type,  -- Renamed from 'type' to avoid SQL conflicts
     cast(abstract as string) as abstract,
 
     -- Authorship and Collaboration Details
@@ -34,7 +34,7 @@ select
     -- Bibliographic and Source Information
     safe.parse_json(biblio) as biblio,
     safe.parse_json(related_works) as related_works,
-    safe.parse_json(referenced_works) as referenced_works,
+    safe.parse_json(`referenced_works`) as referenced_works,
     safe.parse_json(ids) as paper_sources,
     safe.parse_json(indexed_in) as indexed_sources,
     safe.parse_json(best_oa_location) as open_source_locations,

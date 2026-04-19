@@ -1,0 +1,96 @@
+version: 2
+
+models:
+  - name: int_references
+    description: "Intermediate table that unnests referenced_works from the staging table, creating one row per reference."
+    columns:
+      - name: work_id
+        description: "The OpenAlex ID of the original work."
+      - name: referenced_work_id
+        description: "The OpenAlex ID of the referenced work."
+      - name: reference_position
+        description: "The position of the reference in the original referenced_works list (1-indexed)."
+
+  - name: int_related_works
+    description: "Intermediate table that unnests related_works from the staging table, creating one row per related work."
+    columns:
+      - name: work_id
+        description: "The OpenAlex ID of the original work."
+      - name: related_work_id
+        description: "The OpenAlex ID of the related work."
+      - name: related_works_position
+        description: "The position of the related work in the original related_works list (1-indexed)."
+
+  - name: int_authorships
+    description: "Intermediate table that flattens authorship information, creating one row per author-institution pair for each work."
+    columns:
+      - name: work_id
+        description: "The OpenAlex ID of the work."
+      - name: author_id
+        description: "The OpenAlex ID of the author."
+      - name: author_name
+        description: "The display name of the author."
+      - name: author_position
+        description: "The position of the author in the authorship list (e.g., first, middle, last)."
+      - name: is_corresponding
+        description: "Whether the author is a corresponding author."
+      - name: country
+        description: "The country code associated with the author's institution."
+      - name: ror
+        description: "The ROR ID of the author's institution."
+
+  - name: int_topics
+    description: "Intermediate table that unnests all_topics from the staging table, creating one row per topic associated with a work and identifying the primary topic."
+    columns:
+      - name: work_id
+        description: "The OpenAlex ID of the work."
+      - name: topic_id
+        description: "The OpenAlex ID of the topic."
+      - name: topic_name
+        description: "The display name of the topic."
+      - name: topic_score
+        description: "The float score associated with the topic's relevance to the work."
+      - name: is_primary
+        description: "Boolean indicating if this topic is the primary topic for the work."
+      - name: domain_id
+        description: "The OpenAlex ID of the domain associated with the topic."
+      - name: domain_name
+        description: "The display name of the domain."
+      - name: field_id
+        description: "The OpenAlex ID of the field associated with the topic."
+      - name: field_name
+        description: "The display name of the field."
+      - name: subfield_id
+        description: "The OpenAlex ID of the subfield associated with the topic."
+      - name: subfield_name
+        description: "The display name of the subfield."
+
+  - name: article_locations
+    description: "Intermediate table that unnests all_locations from the staging table, extracting source and publisher information, and calculating a fallback DOI if the primary one is missing."
+    columns:
+      - name: work_id
+        description: "The OpenAlex ID of the work."
+      - name: doi
+        description: "The DOI of the article, either from the staging table or calculated from the first location or open source location."
+      - name: article_type
+        description: "The type of the article (e.g., journal-article, book-chapter)."
+      - name: source_id
+        description: "The OpenAlex ID of the source (journal or repository)."
+      - name: source_name
+        description: "The display name of the source."
+      - name: publisher_id
+        description: "The OpenAlex ID of the publisher or host organization."
+      - name: publisher_name
+        description: "The display name of the publisher."
+      - name: version
+        description: "The version of the article at this location (e.g., publishedVersion, submittedVersion)."
+      - name: is_open_access
+        description: "Boolean indicating if the article is open access at this location."
+      - name: paper_url
+        description: "The landing page URL for the article at this location."
+      - name: pdf_url
+        description: "The direct PDF URL for the article at this location, if available."
+      - name: license
+        description: "The license associated with the article at this location."
+      - name: is_retracted
+        description: "Boolean indicating if the article has been retracted."
