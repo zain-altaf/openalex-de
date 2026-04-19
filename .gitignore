@@ -27,8 +27,12 @@ donottouch.py
 GEMINI.md
 Untitled.ipynb
 
-openalex-de-*-*.json
+# Google Cloud Service Account Keys
+*.json
+!package.json
+!composer.json
 
 .env
+.env.*
 
 .vscode/
